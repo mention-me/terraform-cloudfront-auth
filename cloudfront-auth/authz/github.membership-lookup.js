@@ -1,4 +1,4 @@
-const axios = require('axios');
+const http = require('./http.js');
 
 function isAuthorized(decoded, request, callback, unauthorized, internalServerError, config) {
     callback(null, request);

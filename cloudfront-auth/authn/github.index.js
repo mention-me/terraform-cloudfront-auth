@@ -4,10 +4,10 @@ const jwt = require('jsonwebtoken');
 const cookie = require('cookie');
 const jwkToPem = require('jwk-to-pem');
 const auth = require('./auth.js');
-const axios = require('axios');
+const http = require('./http.js');
 var config;
 
-exports.handler = (event, context, callback) => {
+function callbackHandler(event, context, callback) {
   if (typeof config == 'undefined') {
     config = JSON.parse(fs.readFileSync('config.json', 'utf8'));
   }
@@ -34,7 +34,7 @@ function mainProcess(event, context, callback) {
     /** Exchange code for authorization token */
     const postData = qs.stringify(config.TOKEN_REQUEST);
     console.log("Requesting access token.");
-    axios.post(config.TOKEN_ENDPOINT, postData)
+    http.post(config.TOKEN_ENDPOINT, postData)
       .then(function(response) {
         console.log(response);
         var responseQueryString = qs.parse(response.data);
@@ -43,7 +43,7 @@ function mainProcess(event, context, callback) {
           internalServerError("Error while getting token: " + responseQueryString.error_description, callback);
         } else {
           const authorization = responseQueryString.token_type + ' ' + responseQueryString.access_token;
-          axios.get('https://api.github.com/user', { headers: {'Authorization': authorization}})
+          http.get('https://api.github.com/user', { headers: {'Authorization': authorization}})
             .then(function(response) {
               console.log(response);
               /** Check if authenticated user's login is a member of given org */
@@ -53,7 +53,7 @@ function mainProcess(event, context, callback) {
               var username = response.data.login;
               var orgsGet = 'https://api.github.com/orgs/' + config.ORGANIZATION + '/members/' + username;
               console.log("Checking ORG membership.");
-              axios.get(orgsGet, { headers: {'Authorization': authorization} })
+              http.get(orgsGet, { headers: {'Authorization': authorization} })
                 .then(function(response) {
                   console.log(response);
                   /** Set cookie upon verified membership */
@@ -176,3 +176,12 @@ function internalServerError(body, callback) {
   };
   callback(null, response);
 }
+
+/*
+ * Node.js 24 on Lambda no longer accepts callback-style handlers, so the
+ * exported handler is async. The flow above still answers through a
+ * callback; the first response it gives is the one returned, as Lambda did.
+ */
+exports.handler = (event, context) => new Promise((resolve, reject) => {
+  callbackHandler(event, context, (err, response) => (err ? reject(err) : resolve(response)));
+});

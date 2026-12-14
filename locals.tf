@@ -1,4 +1,10 @@
 locals {
+  // Changes when any vendored Lambda file or the build script changes
+  lambda_source_hash = sha1(join("", concat(
+    [for f in sort(fileset("${path.module}/cloudfront-auth", "**")) : filesha1("${path.module}/cloudfront-auth/${f}")],
+    [filesha1("${path.module}/build.js")],
+  )))
+
   lambda_filename = "${var.bucket_name}.lambda.zip"
   s3_origin_id    = "S3-${var.bucket_name}"
 

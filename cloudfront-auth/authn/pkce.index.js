@@ -6,18 +6,18 @@ const jwkToPem = require('jwk-to-pem');
 const auth = require('./auth.js');
 const nonce = require('./nonce.js');
 const codeChallenge = require('./code-challenge.js');
-const axios = require('axios');
+const http = require('./http.js');
 var discoveryDocument;
 var jwks;
 var config;
 
-exports.handler = (event, context, callback) => {
+function callbackHandler(event, context, callback) {
   if (typeof jwks == 'undefined' || typeof discoveryDocument == 'undefined' || typeof config == 'undefined') {
     config = JSON.parse(fs.readFileSync('config.json', 'utf8'));
 
     // Get Discovery Document data
     console.log("Get discovery document data");
-    axios.get(config.DISCOVERY_DOCUMENT)
+    http.get(config.DISCOVERY_DOCUMENT)
       .then(function(response) {
         console.log(response);
 
@@ -27,7 +27,7 @@ exports.handler = (event, context, callback) => {
         if (discoveryDocument.hasOwnProperty('jwks_uri')) {
 
           // Get public key and verify JWT
-          axios.get(discoveryDocument.jwks_uri)
+          http.get(discoveryDocument.jwks_uri)
             .then(function(response) {
               console.log(response);
               jwks = response.data;
@@ -119,7 +119,7 @@ function mainProcess(event, context, callback) {
     // Exchange code for authorization token
     const postData = qs.stringify(config.TOKEN_REQUEST);
     console.log("Requesting access token.");
-    axios.post(discoveryDocument.token_endpoint, postData)
+    http.post(discoveryDocument.token_endpoint, postData)
       .then(function(response) {
         console.log(response);
         const decodedData = jwt.decode(response.data.id_token, {complete: true});
@@ -366,3 +366,12 @@ function internalServerError(callback) {
   };
   callback(null, response);
 }
+
+/*
+ * Node.js 24 on Lambda no longer accepts callback-style handlers, so the
+ * exported handler is async. The flow above still answers through a
+ * callback; the first response it gives is the one returned, as Lambda did.
+ */
+exports.handler = (event, context) => new Promise((resolve, reject) => {
+  callbackHandler(event, context, (err, response) => (err ? reject(err) : resolve(response)));
+});

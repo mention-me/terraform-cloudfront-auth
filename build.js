@@ -563,6 +563,16 @@ function centrifyConfiguration() {
 }
 
 function zip(files) {
+  var zipPath = 'distributions/' + config.DISTRIBUTION + '/' + config.DISTRIBUTION + '.zip';
+
+  // zip only adds to an existing archive, so start again or old
+  // node_modules entries ride along in every rebuild.
+  shell.rm('-f', zipPath);
+
+  // Every handler makes its HTTP calls through http.js
+  shell.cp('./http.js', './distributions/' + config.DISTRIBUTION + '/http.js');
+  files = files.concat(['http.js']);
+
   var filesString = '';
   for (var i = 0; i < files.length; i++) {
     filesString += ' distributions/' + config.DISTRIBUTION + '/' + files[i] + ' ';

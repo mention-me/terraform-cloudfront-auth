@@ -1,5 +1,5 @@
 const fs = require('fs');
-const axios = require('axios');
+const http = require('./http.js');
 const jwt = require('jsonwebtoken');
 const qs = require('querystring');
 
@@ -20,13 +20,13 @@ function isAuthorized(decoded, request, callback, unauthorized, internalServerEr
     grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
     assertion: token
   });
-  axios.post(googleAuthz.token_uri, postData)
+  http.post(googleAuthz.token_uri, postData)
     .then(function(response) {
       for (var i = 0; i < googleAuthz.cloudfront_authz_groups.length; i++) {
         var authorization = response.data.token_type + ' ' + response.data.access_token;
         var membershipGet = 'https://www.googleapis.com/admin/directory/v1/groups/' + googleAuthz.cloudfront_authz_groups[i] + '/hasMember/' + decoded.sub;
         console.log(membershipGet + ': ' + authorization);
-        axios.get(membershipGet, { headers: {'Authorization': authorization}})
+        http.get(membershipGet, { headers: {'Authorization': authorization}})
           .then(function(response) {
             groupChecks++;
             if (!response.data.error && response.data.isMember == true && decoded.aud === request.headers.host[0].value && decoded.sub.endsWith(config.HOSTED_DOMAIN)) {
