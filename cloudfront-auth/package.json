@@ -1,0 +1,18 @@
+{
+  "name": "cloudfront-auth",
+  "version": "1.0.0",
+  "description": "An AWS Cloudfront Lambda@Edge function to authenticate requests using Google Apps, Microsoft, GitHub login, OKTA & Auth0",
+  "main": "index.js",
+  "scripts": {
+    "test": "cd tests && npm install && cd .. && node tests/tests.js",
+    "build": "npm install && cd build && npm install && cd .. && node build/build.js"
+  },
+  "author": "Widen Enterprises",
+  "repository": "github:widen/cloudfront-auth",
+  "license": "ISC",
+  "dependencies": {
+    "cookie": "^1.1.1",
+    "jsonwebtoken": "^9.0.3",
+    "jwk-to-pem": "^3.0.0"
+  }
+}

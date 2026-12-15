@@ -2,18 +2,20 @@
 # Lambda Packaging
 #
 resource "null_resource" "copy_source" {
+  # Re-copy whenever the vendored source or the build script changes.
+  triggers = {
+    source = local.lambda_source_hash
+  }
+
+  # distributions/ is left in place so the signing keys survive a rebuild
+  # and nobody is signed out. npm ci replaces node_modules.
   provisioner "local-exec" {
     command = <<EOF
-if [ ! -d "build" ]; then
-  if [ ! -L "build" ]; then
-    curl -L https://github.com/Widen/cloudfront-auth/archive/master.zip --output cloudfront-auth-master.zip
-    unzip -q cloudfront-auth-master.zip -d build/
-    mkdir build/cloudfront-auth-master/distributions
-
-    cp ${data.local_file.build-js.filename} build/cloudfront-auth-master/build/build.js
-    cd build/cloudfront-auth-master && npm i minimist && npm install && cd build && npm install
-  fi
-fi
+set -e
+mkdir -p build/cloudfront-auth-master/distributions
+cp -R ${path.module}/cloudfront-auth/. build/cloudfront-auth-master/
+cp ${data.local_file.build-js.filename} build/cloudfront-auth-master/build/build.js
+cd build/cloudfront-auth-master && npm ci --omit=dev && cd build && npm ci
 EOF
   }
 }
@@ -24,6 +26,7 @@ resource "null_resource" "build_lambda" {
 
   # Trigger a rebuild on any variable change
   triggers = {
+    source                  = local.lambda_source_hash
     vendor                  = var.auth_vendor
     cloudfront_distribution = var.cloudfront_distribution
     client_id               = var.client_id

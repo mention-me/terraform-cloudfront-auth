@@ -96,5 +96,5 @@ variable "cloudfront_acm_certificate_arn" {
 variable "runtime" {
   type        = string
   description = "Which runtime would you like to use?"
-  default     = "nodejs16.x"
+  default     = "nodejs24.x"
 }
